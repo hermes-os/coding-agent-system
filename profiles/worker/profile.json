@@ -3,8 +3,8 @@
   "agreement": true,
   "skills": ["systematic-debugging", "test-driven-development", "requesting-code-review"],
   "config": {
-    "model.provider": "openai-codex",
-    "model.default": "gpt-5.6-luna",
+    "model.provider": "anthropic",
+    "model.default": "claude-opus-5-5",
     "fallback_providers": [],
     "agent.reasoning_effort": "high",
     "memory.memory_enabled": false,
