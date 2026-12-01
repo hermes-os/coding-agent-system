@@ -3,6 +3,7 @@
   "agreement": false,
   "skills": [],
   "config": {
+    "auth.adopt_external_logins": false,
     "model.provider": "anthropic",
     "model.default": "claude-fable-5-2",
     "fallback_providers": [],
