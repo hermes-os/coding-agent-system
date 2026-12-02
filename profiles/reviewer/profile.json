@@ -25,6 +25,7 @@
     "terminal.container_cpu": 2,
     "terminal.container_memory": 7168,
     "terminal.container_disk": 0,
-    "terminal.timeout": 900
+    "terminal.timeout": 900,
+    "terminal.lifetime_seconds": 1800
   }
 }
