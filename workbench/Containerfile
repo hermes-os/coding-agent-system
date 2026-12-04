@@ -24,17 +24,23 @@ ARG WORKER_UID=1000
 
 # --disable-download-timeout: on a slow link pacman gives up on a big package after 10 quiet
 # seconds and the whole build fails.
+# .NET 9 comes from Microsoft's install script: Arch dropped its dotnet-sdk-9.0 packages
+# (2026-12), and Ashwren still targets net9.0. The SDK carries the ASP.NET Core runtime and
+# targeting pack; icu, krb5, libunwind, openssl and zlib are what it needs from Arch.
 RUN pacman-key --init && pacman-key --populate archlinux \
  && pacman -Syu --noconfirm --needed --disable-download-timeout \
       git git-lfs ripgrep fd jq sqlite curl wget unzip zip which less file \
       procps-ng tree rsync patch diffutils man-db \
       python python-pip python-pytest uv \
       nodejs npm \
-      dotnet-sdk-9.0 aspnet-runtime-9.0 aspnet-targeting-pack-9.0 \
+      icu krb5 libunwind openssl zlib \
       rust go cmake ninja \
       chromium ttf-dejavu ttf-liberation \
       postgresql \
  && pacman -Scc --noconfirm \
+ && curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+ && bash /tmp/dotnet-install.sh --channel 9.0 --install-dir /usr/share/dotnet --no-path \
+ && ln -sfn /usr/share/dotnet/dotnet /usr/bin/dotnet && rm /tmp/dotnet-install.sh \
  && rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* \
  && git config --system safe.directory '*' \
  && git config --system init.defaultBranch main \
