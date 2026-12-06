@@ -16,7 +16,8 @@
     "terminal.docker_mount_cwd_to_workspace": false,
     "terminal.docker_volumes": [
       "/home/hermes/workbench:/home/hermes/workbench",
-      "/home/hermes/.cache/workbench:/cache"
+      "/home/hermes/.cache/workbench:/cache",
+      "/opt/photocraft:/opt/photocraft:ro"
     ],
     "terminal.docker_run_as_host_user": true,
     "terminal.docker_extra_args": ["--userns=keep-id", "--cap-add", "SYS_CHROOT"],
