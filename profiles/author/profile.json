@@ -5,7 +5,7 @@
   "config": {
     "auth.adopt_external_logins": false,
     "model.provider": "anthropic",
-    "model.default": "claude-fable-5-2",
+    "model.default": "claude-opus-5-5",
     "fallback_providers": [],
     "agent.reasoning_effort": "high",
     "memory.memory_enabled": false,
