@@ -119,6 +119,18 @@ class ProfileTest(SetupTest):
                     sorted(spec.get("skills", [])),
                 )
 
+    def test_no_profile_commits_with_a_real_email(self):
+        # Workers commit to public repositories too (marquee, nomad), and the
+        # Git server mirrors them to GitHub: a real address there is public.
+        for name in PROFILES:
+            with self.subTest(profile=name):
+                env = json.loads((ROOT / "profiles" / name / "profile.json").read_text())["config"].get(
+                    "terminal.docker_env", {}
+                )
+                for key in ("GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
+                    if key in env:
+                        self.assertEqual(env[key], "267720388+hermes-os@users.noreply.github.com")
+
     def test_the_image_is_built_from_the_containerfile(self):
         self.bundle_skills("worker")
         self.ok("worker")
