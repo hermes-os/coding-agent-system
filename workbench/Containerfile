@@ -21,12 +21,20 @@ FROM docker.io/library/archlinux:base-devel
 # calls chroot, and podman lets that call through only in a container that
 # lists the capability. The shell still holds no capability (bin/bash).
 ARG WORKER_UID=1000
+ARG RUST_PIN=1.99.1
 
 # --disable-download-timeout: on a slow link pacman gives up on a big package after 10 quiet
 # seconds and the whole build fails.
 # .NET 9 comes from Microsoft's install script: Arch dropped its dotnet-sdk-9.0 packages
 # (2026-12), and Ashwren still targets net9.0. The SDK carries the ASP.NET Core runtime and
 # targeting pack; icu, krb5, libunwind, openssl and zlib are what it needs from Arch.
+# Rust comes from rustup, with the toolchain Red Acre's CI pins (ci.yml's `rustup toolchain
+# install 1.99.1`) as the default and the newest stable beside it (`cargo +stable`), both with
+# clippy, rustfmt and the wasm32 target. Arch's own `rust` package is always the newest one:
+# its clippy has other lints than CI's, so a card's clean `clippy -D warnings` turned main's
+# CI red (8ec81911, needless_range_loop), and it had no wasm32 target, so no card could build
+# the web game. Change RUST_PIN when ci.yml's pin moves. The toolchains live in the image
+# (RUSTUP_HOME=/opt/rustup): a run has no network to fetch one, and /home is empty per run.
 RUN pacman-key --init && pacman-key --populate archlinux \
  && pacman -Syu --noconfirm --needed --disable-download-timeout \
       git git-lfs ripgrep fd jq sqlite curl wget unzip zip which less file \
@@ -34,13 +42,17 @@ RUN pacman-key --init && pacman-key --populate archlinux \
       python python-pip python-pytest uv \
       nodejs npm \
       icu krb5 libunwind openssl zlib \
-      rust go cmake ninja \
+      rustup go cmake ninja \
       chromium ttf-dejavu ttf-liberation \
       postgresql \
  && pacman -Scc --noconfirm \
  && curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
  && bash /tmp/dotnet-install.sh --channel 9.0 --install-dir /usr/share/dotnet --no-path \
  && ln -sfn /usr/share/dotnet/dotnet /usr/bin/dotnet && rm /tmp/dotnet-install.sh \
+ && export RUSTUP_HOME=/opt/rustup CARGO_HOME=/tmp/cargo-build \
+ && rustup toolchain install "$RUST_PIN" stable --profile minimal \
+      --component rustfmt,clippy --target wasm32-unknown-unknown \
+ && rustup default "$RUST_PIN" && rm -rf /tmp/cargo-build \
  && rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* \
  && git config --system safe.directory '*' \
  && git config --system init.defaultBranch main \
@@ -70,6 +82,7 @@ ENV LANG=C.UTF-8 \
     PIP_CACHE_DIR=/cache/pip \
     UV_CACHE_DIR=/cache/uv \
     CARGO_HOME=/cache/cargo \
+    RUSTUP_HOME=/opt/rustup \
     GOPATH=/cache/go \
     GOCACHE=/cache/go-build \
     CHROME_BIN=/usr/bin/chromium
