@@ -54,14 +54,18 @@ rust() {
 # is on the default network allowlist, and micromamba comes from it too:
 # conda-forge never changes a published package, and the binary on
 # micromamba's GitHub release stopped matching the checksum pinned for it.
+# Steps run side by side, so each call downloads into a directory of its own
+# and puts the binary in place with a rename: no call runs a half-written one.
 conda() {
-    local prefix=$1
+    local prefix=$1 tmp
     shift
     if [ ! -x /usr/local/bin/micromamba ]; then
-        fetch https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 \
-            9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b "$work/micromamba.tar.bz2" &&
-            tar -xjOf "$work/micromamba.tar.bz2" bin/micromamba > "$work/micromamba" &&
-            install -m 755 "$work/micromamba" /usr/local/bin/micromamba || return 1
+        tmp=$(mktemp -d "$work/micromamba.XXXXXX") &&
+            fetch https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 \
+                9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b "$tmp/micromamba.tar.bz2" &&
+            tar -xjOf "$tmp/micromamba.tar.bz2" bin/micromamba > "$tmp/micromamba" &&
+            install -m 755 "$tmp/micromamba" "/usr/local/bin/.micromamba.${tmp##*.}" &&
+            mv -f "/usr/local/bin/.micromamba.${tmp##*.}" /usr/local/bin/micromamba || return 1
     fi
     MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y -q -p "$prefix" -c conda-forge --override-channels "$@" &&
         MAMBA_ROOT_PREFIX=/opt/mamba micromamba clean -y -q --all

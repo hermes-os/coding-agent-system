@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 
@@ -100,6 +101,96 @@ class SetupScriptTest(unittest.TestCase):
             self.assertEqual(lines[:2], ["export A=1", "export B=2"])
             self.assertEqual(lines.count("export A=1"), 1)
         self.assertEqual((temp / ".bashrc").read_text().splitlines()[2], "case $- in *i*) ;; *) return ;; esac")
+
+
+def can_bind_mount():
+    try:
+        return subprocess.run(["unshare", "-rm", "true"], capture_output=True).returncode == 0
+    except FileNotFoundError:
+        return False
+
+
+@unittest.skipUnless(can_bind_mount(), "needs unshare to give conda() a /usr/local/bin of its own")
+class CondaTest(unittest.TestCase):
+    """common.sh's conda(), run as root in a user namespace with an empty
+    directory over /usr/local/bin. The package is a stand-in whose
+    bin/micromamba logs its arguments."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+        self.bin = self.temp / "bin"
+        self.bin.mkdir()
+        self.log = self.temp / "log"
+        self.log.touch()
+        self.package = self.package_with("bin/micromamba")
+
+    def package_with(self, name):
+        stand_in = self.temp / "micromamba"
+        stand_in.write_text(f'#!/bin/sh\necho "micromamba $*" >> {self.log}\n')
+        package = self.temp / f"package-{len(list(self.temp.iterdir()))}.tar.bz2"
+        with tarfile.open(package, "w:bz2") as tar:
+            tar.add(stand_in, name)
+        return package
+
+    def conda(self, body, package=None):
+        script = f'mount --bind "$BIN" /usr/local/bin && . "$COMMON" && {body}'
+        return subprocess.run(
+            ["unshare", "-rm", "bash", "-c", script],
+            env={
+                **os.environ,
+                "PATH": "/usr/local/bin:" + os.environ["PATH"],
+                "BIN": str(self.bin),
+                "COMMON": str(CLOUD / "common.sh"),
+                "PACKAGE": str(package or self.package),
+                "LOG": str(self.log),
+            },
+            text=True,
+            capture_output=True,
+        )
+
+    # fetch as it is, but curl hands out the stand-in package.
+    CURL = 'curl() { while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done; cp "$PACKAGE" "$out"; }; '
+    # fetch as if the package matched its pin.
+    FETCH = 'fetch() { echo "$3" >> "$LOG"; sleep 1; cp "$PACKAGE" "$3"; }; '
+
+    def test_it_installs_micromamba_from_the_package_and_builds_the_environment(self):
+        result = self.conda(self.FETCH + "conda /opt/qt qt6-main cmake")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = self.bin / "micromamba"
+        self.assertEqual(installed.read_text(), (self.temp / "micromamba").read_text())
+        self.assertEqual(installed.stat().st_mode & 0o777, 0o755)
+        self.assertEqual([path.name for path in self.bin.iterdir()], ["micromamba"])
+        self.assertIn(
+            "micromamba create -y -q -p /opt/qt -c conda-forge --override-channels qt6-main cmake",
+            self.log.read_text(),
+        )
+        self.assertIn("micromamba clean -y -q --all", self.log.read_text())
+
+    def test_a_package_that_does_not_match_the_pin_is_not_installed(self):
+        result = self.conda(self.CURL + "conda /opt/qt qt6-main; echo $? > $LOG")
+        self.assertEqual(self.log.read_text(), "1\n", result.stderr)
+        self.assertEqual(list(self.bin.iterdir()), [])
+
+    def test_a_package_without_the_binary_or_cut_short_is_not_installed(self):
+        cut = self.temp / "cut.tar.bz2"
+        cut.write_bytes(self.package.read_bytes()[:100])
+        for package in (self.package_with("bin/other"), cut):
+            with self.subTest(package.name):
+                result = self.conda(self.FETCH + "conda /opt/qt qt6-main; echo $? >> $LOG", package)
+                self.assertTrue(self.log.read_text().endswith("\n1\n"), result.stderr)
+                self.assertNotIn("micromamba create", self.log.read_text())
+                self.assertEqual(list(self.bin.iterdir()), [])
+
+    def test_two_steps_side_by_side_download_to_files_of_their_own(self):
+        result = self.conda(self.FETCH + "(conda /opt/a a) & (conda /opt/b b) & wait")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        downloads = [line for line in self.log.read_text().splitlines() if not line.startswith("micromamba")]
+        self.assertEqual(len(downloads), 2)
+        self.assertEqual(len(set(downloads)), 2, downloads)
+        self.assertEqual([path.name for path in self.bin.iterdir()], ["micromamba"])
+        self.assertEqual(self.log.read_text().count("micromamba create"), 2)
 
 
 class AppScriptTest(unittest.TestCase):
