@@ -51,15 +51,17 @@ rust() {
 
 # conda <prefix> <package>...: a conda-forge environment at <prefix>, for
 # toolchains Ubuntu 24.04 lacks or has too old (Qt 6.8, .NET 9). conda-forge
-# is on the default network allowlist; micromamba comes from its GitHub
-# release.
+# is on the default network allowlist, and micromamba comes from it too:
+# conda-forge never changes a published package, and the binary on
+# micromamba's GitHub release stopped matching the checksum pinned for it.
 conda() {
     local prefix=$1
     shift
     if [ ! -x /usr/local/bin/micromamba ]; then
-        fetch https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-0/micromamba-linux-64 \
-            701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd "$work/micromamba.$$" &&
-            install -m 755 "$work/micromamba.$$" /usr/local/bin/micromamba || return 1
+        fetch https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-0.tar.bz2 \
+            9a97976244929bbae28fb1fae504e74a3e7e6d1932870e3a03321f01b7fbd07b "$work/micromamba.tar.bz2" &&
+            tar -xjOf "$work/micromamba.tar.bz2" bin/micromamba > "$work/micromamba" &&
+            install -m 755 "$work/micromamba" /usr/local/bin/micromamba || return 1
     fi
     MAMBA_ROOT_PREFIX=/opt/mamba micromamba create -y -q -p "$prefix" -c conda-forge --override-channels "$@" &&
         MAMBA_ROOT_PREFIX=/opt/mamba micromamba clean -y -q --all

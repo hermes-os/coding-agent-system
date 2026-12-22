@@ -4,6 +4,7 @@ This file records user-visible changes to the portable coding-agent system.
 
 ## Unreleased
 
+- Cloud environments that use `conda` (Marquee, Ashwren) set up their toolchain again. The micromamba binary on micromamba's GitHub release no longer matched the checksum `cloud/common.sh` pinned for it, so the step stopped there and the session started without Qt or .NET. micromamba now comes from conda-forge's own package of 2.10.0, checked against the checksum conda-forge publishes; its binary is the one the old pin named, and conda-forge never changes a published package.
 - Workers commit as the GitHub noreply identity (`267720388+hermes-os@users.noreply.github.com`), not Hermes's personal email. The worker profile set the personal address for every repository, so worker commits to the public repositories (marquee, nomad) would publish it through the GitHub mirror. A test now refuses a real address in any profile's commit identity.
 - The workbench image builds again. Arch dropped its `dotnet-sdk-9.0`, `aspnet-runtime-9.0` and `aspnet-targeting-pack-9.0` packages, so `./setup.sh worker` stopped at `target not found: dotnet-sdk-9.0` on a new host. The .NET 9 SDK (with the ASP.NET Core runtime and targeting pack) now comes from Microsoft's `dotnet-install.sh` into `/usr/share/dotnet`, linked as `/usr/bin/dotnet`, with the libraries it needs from Arch. Ashwren still targets `net9.0`.
 
