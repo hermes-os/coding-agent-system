@@ -17,7 +17,8 @@
     "terminal.docker_volumes": [
       "/home/hermes/workbench:/home/hermes/workbench",
       "/home/hermes/.cache/workbench:/cache",
-      "/opt/photocraft:/opt/photocraft:ro"
+      "/opt/photocraft:/opt/photocraft:ro",
+      "/opt/sculta:/opt/sculta:ro"
     ],
     "terminal.docker_run_as_host_user": true,
     "terminal.docker_extra_args": ["--userns=keep-id", "--cap-add", "SYS_CHROOT"],

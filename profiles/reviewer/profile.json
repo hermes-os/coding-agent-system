@@ -19,7 +19,8 @@
     "terminal.docker_volumes": [
       "/home/hermes/workbench:/home/hermes/workbench:O",
       "/home/hermes/.cache/workbench:/cache",
-      "/opt/photocraft:/opt/photocraft:ro"
+      "/opt/photocraft:/opt/photocraft:ro",
+      "/opt/sculta:/opt/sculta:ro"
     ],
     "terminal.container_persistent": false,
     "terminal.docker_persist_across_processes": false,

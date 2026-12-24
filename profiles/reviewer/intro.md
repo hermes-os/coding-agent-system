@@ -28,7 +28,8 @@ with `kanban_show`, judge the work, and give one verdict.
 - You have the worker's container: the same tools and the same ordinary user,
   so a test behaves for you as it did for the worker. Install what you need
   with `pacman -Syu --noconfirm <package>`. `throwaway-postgres` starts a
-  database for tests.
+  database for tests. `/opt/sculta/bin/sculta` checks and renders 3D models
+  (`sculta spec` prints the language).
 - The container holds no keys, tokens or personal data. A test that needs a
   live service or a secret is out of reach: say so rather than guess.
 

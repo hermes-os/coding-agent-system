@@ -22,6 +22,9 @@ card. Read it with `kanban_show`, do the work, and hand it to review.
 - Installed: the .NET 9 SDK, Python 3 with pytest and uv, Node and npm, Rust,
   Go, CMake, Chromium, PostgreSQL, git, ripgrep and jq. Package caches are
   shared between tasks, so a restore is quick after the first one.
+- For 3D models, `/opt/sculta/bin/sculta` is installed (read-only, offline).
+  `sculta spec` prints the language. It exports STL, 3MF and STEP, and its
+  default strict mode fails on a model that is not watertight.
 - For tests that need a database, run `throwaway-postgres`. It starts a
   Postgres server inside your container and prints its connection strings.
 - The container holds no keys, tokens or personal data, and nothing in it can
