@@ -8,7 +8,9 @@
 # deletes no branch. Branches named claude/* belong to the cloud sessions and
 # are never pushed over. When a GitHub branch holds commits the server lacks (a
 # pull request merged on GitHub, a session that pushed to main), they are kept
-# as rescue/<branch>-<commit> before the server's branch replaces it.
+# as rescue/<branch>-<commit> before the server's branch replaces it. A GitHub
+# branch that is only ahead of the server's (a session's commits on top of it)
+# is left alone, so the commits are not replaced.
 #
 # ./setup.sh github-sync <repo> runs it every two minutes. Turn the server's
 # push mirror for that repository off, or it still deletes the branches.
@@ -28,15 +30,22 @@ git -C "$dir" fetch -q --prune "$forge" '+refs/heads/*:refs/heads/*' '+refs/tags
 git -C "$dir" fetch -q --prune --no-tags "$github" '+refs/heads/*:refs/github/*'
 
 rescue=()
+skip=()
 while read -r ours ref; do
     branch=${ref#refs/heads/}
     case $branch in claude/*) continue ;; esac
     theirs=$(git -C "$dir" rev-parse -q --verify "refs/github/$branch^{commit}") || continue
-    if ! git -C "$dir" merge-base --is-ancestor "$theirs" "$ours"; then
+    if git -C "$dir" merge-base --is-ancestor "$theirs" "$ours"; then
+        :
+    elif git -C "$dir" merge-base --is-ancestor "$ours" "$theirs"; then
+        # GitHub is ahead on the same line (a session pushed on top of the
+        # server's branch): leave it for the inbox job to bring home.
+        skip+=("^refs/heads/$branch")
+    else
         rescue+=("$theirs:refs/heads/rescue/$branch-${theirs:0:12}")
         echo "github-sync: GitHub's $name $branch has commits the Git server lacks; kept as rescue/$branch-${theirs:0:12}" >&2
     fi
 done < <(git -C "$dir" for-each-ref --format='%(objectname) %(refname)' refs/heads)
 
 git -C "$dir" push -q --atomic "$github" ${rescue[@]+"${rescue[@]}"} \
-    '+refs/heads/*:refs/heads/*' '^refs/heads/claude/*' '+refs/tags/*:refs/tags/*'
+    '+refs/heads/*:refs/heads/*' '^refs/heads/claude/*' ${skip[@]+"${skip[@]}"} '+refs/tags/*:refs/tags/*'

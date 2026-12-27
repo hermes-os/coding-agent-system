@@ -282,6 +282,17 @@ class GithubSyncTest(unittest.TestCase):
         self.assertEqual(second.stderr, "")
         self.assertEqual(self.refs("github"), github)
 
+    def test_a_github_branch_that_is_only_ahead_is_left_alone(self):
+        self.push("forge", "HEAD:refs/heads/topic")
+        self.push("github", "HEAD:refs/heads/topic")
+        ahead = self.commit("a session's commit on top of the server's branch")
+        self.push("github", "HEAD:refs/heads/topic")
+        self.drop_last_commit()
+        self.sync()
+        github = self.refs("github")
+        self.assertEqual(github["refs/heads/topic"], ahead)
+        self.assertFalse([r for r in github if r.startswith("refs/heads/rescue/topic")])
+
     def test_the_git_servers_claude_branches_are_not_pushed(self):
         self.commit("a cloud branch brought to the Git server")
         self.push("forge", "HEAD:refs/heads/claude/fix-the-gate")
