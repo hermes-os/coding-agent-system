@@ -4,7 +4,7 @@
   "skills": [],
   "config": {
     "auth.adopt_external_logins": false,
-    "model.provider": "anthropic",
+    "model.provider": "antigravity-subscription-directsdk",
     "model.default": "claude-opus-5-5",
     "fallback_providers": [],
     "agent.reasoning_effort": "high",

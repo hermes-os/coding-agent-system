@@ -3,7 +3,7 @@
   "agreement": true,
   "skills": ["systematic-debugging", "test-driven-development", "requesting-code-review"],
   "config": {
-    "model.provider": "anthropic",
+    "model.provider": "antigravity-subscription-directsdk",
     "model.default": "claude-opus-5-5",
     "fallback_providers": [],
     "agent.reasoning_effort": "high",
