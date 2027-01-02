@@ -99,6 +99,9 @@ Description=Bring GitHub's copy of %i up to date every two minutes
 [Timer]
 OnBootSec=1min
 OnUnitActiveSec=2min
+RandomizedDelaySec=90
+FixedRandomDelay=true
+AccuracySec=5s
 
 [Install]
 WantedBy=timers.target

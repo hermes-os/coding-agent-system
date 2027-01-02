@@ -293,11 +293,39 @@ class GithubSyncTest(unittest.TestCase):
         self.assertEqual(github["refs/heads/topic"], ahead)
         self.assertFalse([r for r in github if r.startswith("refs/heads/rescue/topic")])
 
-    def test_the_git_servers_claude_branches_are_not_pushed(self):
-        self.commit("a cloud branch brought to the Git server")
-        self.push("forge", "HEAD:refs/heads/claude/fix-the-gate")
+    def test_the_git_servers_bot_branches_are_not_pushed(self):
+        self.commit("a bot branch brought to the Git server")
+        branches = (
+            "claude/fix-the-gate",
+            "grok/fix-debt",
+            "cursor/fix-bug",
+            "codex/fix-lint",
+            "dependabot/bump",
+            "bring-home/fix-123",
+        )
+        for branch in branches:
+            self.push("forge", f"HEAD:refs/heads/{branch}")
         self.sync()
-        self.assertNotIn("refs/heads/claude/fix-the-gate", self.refs("github"))
+        github = self.refs("github")
+        for branch in branches:
+            self.assertNotIn(f"refs/heads/{branch}", github)
+
+    def test_rebased_grok_and_cursor_branches_on_github_are_never_overwritten(self):
+        first = self.commit("first PR commit")
+        for branch in ("grok/fix-debt", "cursor/fix-bug", "codex/fix-lint"):
+            self.push("forge", f"HEAD:refs/heads/{branch}")
+            self.push("github", f"HEAD:refs/heads/{branch}")
+        self.drop_last_commit()
+        rebased = self.commit("rebased PR commit on GitHub")
+        self.assertNotEqual(first, rebased)
+        for branch in ("grok/fix-debt", "cursor/fix-bug", "codex/fix-lint"):
+            self.push("github", f"HEAD:refs/heads/{branch}")
+        result = self.sync()
+        self.assertEqual(result.stderr, "")
+        github = self.refs("github")
+        for branch in ("grok/fix-debt", "cursor/fix-bug", "codex/fix-lint"):
+            self.assertEqual(github[f"refs/heads/{branch}"], rebased)
+            self.assertFalse([r for r in github if r.startswith(f"refs/heads/rescue/{branch}")])
 
 
 if __name__ == "__main__":

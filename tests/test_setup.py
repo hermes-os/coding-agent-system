@@ -308,7 +308,11 @@ class GithubSyncTest(SetupTest):
         result = self.ok("github-sync", "red-acre")
         units = self.home / ".config/systemd/user"
         self.assertIn(f"ExecStart={ROOT}/cloud/github-sync %i\n", (units / "github-sync@.service").read_text())
-        self.assertIn("OnUnitActiveSec=2min\n", (units / "github-sync@.timer").read_text())
+        timer = (units / "github-sync@.timer").read_text()
+        self.assertIn("OnUnitActiveSec=2min\n", timer)
+        self.assertIn("RandomizedDelaySec=90\n", timer)
+        self.assertIn("FixedRandomDelay=true\n", timer)
+        self.assertIn("AccuracySec=5s\n", timer)
         self.assertEqual(
             self.recorded("systemctl"),
             [["--user", "daemon-reload"], ["--user", "enable", "--now", "github-sync@red-acre.timer"]],
