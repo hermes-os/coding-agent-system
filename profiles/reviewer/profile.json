@@ -1,21 +1,38 @@
 {
   "description": "Reviewer. Judges a worker's finished kanban card from inside a workbench container. What it writes never reaches the worker's files.",
   "agreement": true,
-  "skills": ["sdlc-review"],
+  "skills": [
+    "sdlc-review"
+  ],
   "config": {
-    "model.provider": "antigravity-subscription-directsdk",
-    "model.default": "claude-opus-5-5",
+    "model.provider": "xai-oauth",
+    "model.default": "grok-4.7",
+    "model.base_url": "https://cli-chat-proxy.grok.com/v1",
+    "model.api_mode": "codex_responses",
     "fallback_providers": [],
-    "agent.reasoning_effort": "high",
+    "agent.reasoning_effort": "xhigh",
     "memory.memory_enabled": false,
     "memory.user_profile_enabled": false,
     "approvals.mode": "off",
-    "toolsets": ["terminal", "file", "code_execution", "web", "vision", "skills", "todo", "kanban"],
+    "toolsets": [
+      "terminal",
+      "file",
+      "code_execution",
+      "web",
+      "vision",
+      "skills",
+      "todo",
+      "kanban"
+    ],
     "terminal.backend": "docker",
     "terminal.docker_image": "localhost/workbench:latest",
     "terminal.docker_mount_cwd_to_workspace": false,
     "terminal.docker_run_as_host_user": true,
-    "terminal.docker_extra_args": ["--userns=keep-id", "--cap-add", "SYS_CHROOT"],
+    "terminal.docker_extra_args": [
+      "--userns=keep-id",
+      "--cap-add",
+      "SYS_CHROOT"
+    ],
     "terminal.docker_volumes": [
       "/home/hermes/workbench:/home/hermes/workbench:O",
       "/home/hermes/.cache/workbench:/cache",

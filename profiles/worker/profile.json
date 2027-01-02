@@ -1,16 +1,32 @@
 {
   "description": "Repository worker. Does one kanban card's coding task inside a workbench container and hands back commits on the card's own branch.",
   "agreement": true,
-  "skills": ["systematic-debugging", "test-driven-development", "requesting-code-review"],
+  "skills": [
+    "systematic-debugging",
+    "test-driven-development",
+    "requesting-code-review"
+  ],
   "config": {
-    "model.provider": "antigravity-subscription-directsdk",
-    "model.default": "claude-opus-5-5",
+    "model.provider": "xai-oauth",
+    "model.default": "grok-4.7",
+    "model.base_url": "https://cli-chat-proxy.grok.com/v1",
+    "model.api_mode": "codex_responses",
     "fallback_providers": [],
-    "agent.reasoning_effort": "high",
+    "agent.reasoning_effort": "xhigh",
     "memory.memory_enabled": false,
     "memory.user_profile_enabled": false,
     "approvals.mode": "off",
-    "toolsets": ["terminal", "file", "code_execution", "web", "vision", "skills", "todo", "delegation", "kanban"],
+    "toolsets": [
+      "terminal",
+      "file",
+      "code_execution",
+      "web",
+      "vision",
+      "skills",
+      "todo",
+      "delegation",
+      "kanban"
+    ],
     "terminal.backend": "docker",
     "terminal.docker_image": "localhost/workbench:latest",
     "terminal.docker_mount_cwd_to_workspace": false,
@@ -21,7 +37,11 @@
       "/opt/sculta:/opt/sculta:ro"
     ],
     "terminal.docker_run_as_host_user": true,
-    "terminal.docker_extra_args": ["--userns=keep-id", "--cap-add", "SYS_CHROOT"],
+    "terminal.docker_extra_args": [
+      "--userns=keep-id",
+      "--cap-add",
+      "SYS_CHROOT"
+    ],
     "terminal.docker_env": {
       "GIT_AUTHOR_NAME": "Hermes",
       "GIT_AUTHOR_EMAIL": "267720388+hermes-os@users.noreply.github.com",

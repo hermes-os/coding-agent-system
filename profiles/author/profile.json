@@ -4,10 +4,12 @@
   "skills": [],
   "config": {
     "auth.adopt_external_logins": false,
-    "model.provider": "antigravity-subscription-directsdk",
-    "model.default": "claude-opus-5-5",
+    "model.provider": "xai-oauth",
+    "model.default": "grok-4.7",
+    "model.base_url": "https://cli-chat-proxy.grok.com/v1",
+    "model.api_mode": "codex_responses",
     "fallback_providers": [],
-    "agent.reasoning_effort": "high",
+    "agent.reasoning_effort": "xhigh",
     "memory.memory_enabled": false,
     "memory.user_profile_enabled": false,
     "approvals.mode": "off",
@@ -22,7 +24,11 @@
     "terminal.docker_mount_cwd_to_workspace": false,
     "terminal.cwd": "/workspace",
     "terminal.docker_run_as_host_user": true,
-    "terminal.docker_extra_args": ["--userns=keep-id", "--cap-add", "SYS_CHROOT"],
+    "terminal.docker_extra_args": [
+      "--userns=keep-id",
+      "--cap-add",
+      "SYS_CHROOT"
+    ],
     "terminal.docker_network": false,
     "terminal.container_persistent": false,
     "terminal.docker_persist_across_processes": false,
